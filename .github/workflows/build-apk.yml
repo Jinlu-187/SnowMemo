@@ -25,12 +25,21 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install build-tools and platform
+      - name: Download Android build-tools and platform
         run: |
-          sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
+          set -euo pipefail
+          SDK=$RUNNER_TEMP/android-sdk
+          mkdir -p $SDK/build-tools $SDK/platforms
+          curl -fsSL -o $RUNNER_TEMP/bt.zip https://dl.google.com/android/repository/build-tools_r34-linux.zip
+          curl -fsSL -o $RUNNER_TEMP/plat.zip https://dl.google.com/android/repository/platform-34-ext7_r03.zip
+          unzip -q $RUNNER_TEMP/bt.zip -d $RUNNER_TEMP
+          unzip -q $RUNNER_TEMP/plat.zip -d $RUNNER_TEMP
+          mv $RUNNER_TEMP/android-14 $SDK/build-tools/34.0.0
+          mv $RUNNER_TEMP/android-34 $SDK/platforms/android-34
+          chmod +x $SDK/build-tools/34.0.0/aapt2 $SDK/build-tools/34.0.0/d8 $SDK/build-tools/34.0.0/zipalign $SDK/build-tools/34.0.0/apksigner
+          echo "ANDROID_HOME=$SDK" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$SDK" >> $GITHUB_ENV
+          ls -l $SDK/build-tools/34.0.0/aapt2 $SDK/platforms/android-34/android.jar
 
       - name: Build and sign APK
         run: |
@@ -42,6 +51,7 @@ jobs:
         with:
           name: SnowMemo-v1.0-apk
           path: SnowMemo-v1.0.apk
+          if-no-files-found: error
 
       - name: Publish Release v1.0
         uses: softprops/action-gh-release@v2
@@ -49,7 +59,7 @@ jobs:
           tag_name: v1.0
           name: SnowMemo v1.0
           body: |
-            SnowMemo v1.0 —— 便签写完朝任意方向一甩，就挂到顶部挂栏上。
+            SnowMemo v1.0：便签写完朝任意方向一甩，就挂到顶部挂栏上。
             一轮最多 66 张，挂满后可开启新一轮。
           files: SnowMemo-v1.0.apk
           draft: false
