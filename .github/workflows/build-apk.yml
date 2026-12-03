@@ -1,0 +1,56 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'app/**'
+      - 'build_apk.sh'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install build-tools and platform
+        run: |
+          sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Build and sign APK
+        run: |
+          chmod +x build_apk.sh
+          ./build_apk.sh
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SnowMemo-v1.0-apk
+          path: SnowMemo-v1.0.apk
+
+      - name: Publish Release v1.0
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          name: SnowMemo v1.0
+          body: |
+            SnowMemo v1.0 —— 便签写完朝任意方向一甩，就挂到顶部挂栏上。
+            一轮最多 66 张，挂满后可开启新一轮。
+          files: SnowMemo-v1.0.apk
+          draft: false
+          prerelease: false
